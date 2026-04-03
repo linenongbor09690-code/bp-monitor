@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BP Monitor - ติดตามความดันโลหิต</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0A1628;
+    --blue-dark: #1a3a6b;
+    --blue-mid: #2d6bb5;
+    --blue-light: #5b9bd5;
+    --teal: #1e7f6e;
+    --peach: #f5d5b8;
+    --pink-soft: #f5c5c5;
+    --green-bp: #27ae60;
+    --yellow-bp: #f1c40f;
+    --orange-bp: #e67e22;
+    --red-bp: #e74c3c;
+    --white: #ffffff;
+    --gray-light: #f0f4f8;
+    --text-dark: #1a2340;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--navy);
+    color: var(--text-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ===== RICH MENU (HOME) ===== */
+  #screen-home {
+    background: linear-gradient(160deg, #0d2b5e 0%, #1a4a9e 50%, #0a1e45 100%);
+    padding: 0;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .home-header {
+    width: 100%;
+    padding: 24px 20px 16px;
+    text-align: center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-logo {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #fff 0%, #c8e6ff 100%);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .app-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .app-subtitle {
+    font-size: 13px; color: rgba(255,255,255,0.7);
+    margin-top: 4px;
+  }
+
+  .chat-hint {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 16px;
+    padding: 10px 18px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .rich-menu {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border-top: 1px solid rgba(255,255,255,0.15);
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 12px;
+  }
+
+  .menu-card {
+    border-radius: 20px;
+    padding: 18px 14px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end;
+    gap: 10px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    min-height: 130px;
+  }
+
+  .menu-card:active { transform: scale(0.96); }
+
+  .menu-card .icon-wrap {
+    font-size: 44px;
+    position: absolute;
+    top: 12px; left: 50%;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+  }
+
+  .menu-btn {
+    background: var(--navy);
+    color: white;
+    border: none; border-radius: 30px;
+    padding: 7px 20px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  .card-register { background: #4d90d4; grid-column: 1; grid-row: 1; }
+  .card-hospital { background: #4d90d4; grid-column: 2; grid-row: 1;
+    align-items: flex-end; justify-content: flex-end; }
+  .card-assess { background: #f0c8a0; grid-column: 1; grid-row: 2; }
+  .card-dashboard { background: #2d8a78; grid-column: 2; grid-row: 2; }
+
+  .card-hospital .menu-btn { background: var(--navy); font-size: 13px; }
+  .card-dashboard .menu-btn { background: var(--navy); }
+  .card-contact-wrap {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  /* re-layout for 3 bottom cards */
+  .menu-card-sm {
+    border-radius: 20px; padding: 14px 10px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end;
+    gap: 8px; cursor: pointer; min-height: 120px;
+    position: relative; overflow: hidden;
+    transition: transform 0.15s;
+  }
+  .menu-card-sm:active { transform: scale(0.96); }
+  .menu-card-sm .icon-wrap { font-size: 38px; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); }
+  .card-sm-assess { background: #f0c8a0; }
+  .card-sm-dash { background: #2d8a78; }
+  .card-sm-contact { background: #f5b8b8; }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* ===== FORM SCREENS ===== */
+  .screen-inner {
+    flex: 1;
+    background: var(--gray-light);
+    border-radius: 28px 28px 0 0;
+    overflow-y: auto;
+    padding-bottom: 40px;
+  }
+
+  .topbar {
+    background: linear-gradient(135deg, #1a3a6b, #2d6bb5);
+    padding: 16px 20px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    background: rgba(255,255,255,0.2);
+    border: none; border-radius: 12px;
+    padding: 8px 12px;
+    color: white; font-size: 18px;
+    cursor: pointer;
+  }
+  .topbar-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 18px; font-weight: 600; color: white;
+  }
+
+  .form-section {
+    margin: 20px 16px 0;
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .section-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px; font-weight: 600;
+    color: var(--blue-dark);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 13px; font-weight: 600;
+    color: #555; margin-bottom: 6px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid #dde3ef;
+    border-radius: 12px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    color: var(--text-dark);
+    background: #f8fafc;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--blue-mid);
+    background: white;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radio-chip {
+    padding: 8px 16px;
+    border: 2px solid #dde3ef;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    background: white; color: #666;
+  }
+  .radio-chip.selected {
+    background: var(--blue-mid);
+    border-color: var(--blue-mid);
+    color: white;
+  }
+
+  .submit-btn {
+    width: calc(100% - 32px);
+    margin: 20px 16px 0;
+    padding: 15px;
+    background: linear-gradient(135deg, #1a3a6b, #2d6bb5);
+    color: white; border: none; border-radius: 16px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 16px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(45,107,181,0.4);
+    transition: transform 0.15s;
+  }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* ===== BP INPUT SCREEN ===== */
+  #screen-bp {
+    background: linear-gradient(160deg, #0d2b5e, #1a4a9e);
+  }
+
+  .bp-input-area {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 30px 20px;
+    gap: 20px;
+  }
+
+  .bp-display {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 28px;
+    padding: 30px 40px;
+    text-align: center;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .bp-label { color: rgba(255,255,255,0.7); font-size: 13px; margin-bottom: 8px; }
+
+  .bp-inputs { display: flex; align-items: center; gap: 12px; justify-content: center; }
+
+  .bp-num-input {
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 16px;
+    padding: 12px 8px;
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 40px; font-weight: 700;
+    text-align: center;
+    width: 110px;
+    outline: none;
+  }
+  .bp-num-input::placeholder { color: rgba(255,255,255,0.4); }
+  .bp-slash { color: white; font-size: 32px; font-weight: 300; }
+
+  .bp-unit { color: rgba(255,255,255,0.6); font-size: 12px; margin-top: 8px; }
+
+  .bp-pulse-input {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 12px 20px;
+    width: 100%; max-width: 320px;
+  }
+  .bp-pulse-input span { color: rgba(255,255,255,0.7); font-size: 13px; }
+  .bp-pulse-input input {
+    flex: 1; background: none; border: none;
+    color: white; font-family: 'Kanit', sans-serif;
+    font-size: 22px; font-weight: 600; text-align: center;
+    outline: none;
+  }
+
+  .analyze-btn {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    color: white; border: none; border-radius: 16px;
+    padding: 16px; width: 100%; max-width: 320px;
+    font-family: 'Kanit', sans-serif; font-size: 17px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(39,174,96,0.5);
+    transition: transform 0.15s;
+  }
+  .analyze-btn:active { transform: scale(0.97); }
+
+  /* ===== BP RESULT CARD ===== */
+  #screen-result {
+    background: linear-gradient(160deg, #0d2b5e, #1a4a9e);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .result-card {
+    width: 100%; max-width: 380px;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .result-header {
+    padding: 28px 24px 20px;
+    text-align: center;
+    position: relative;
+  }
+
+  .result-emoji { font-size: 52px; display: block; margin-bottom: 8px; }
+  .result-status-th {
+    font-family: 'Kanit', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: white;
+  }
+  .result-status-en {
+    font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 4px;
+  }
+
+  .result-values {
+    display: flex; justify-content: center; gap: 0;
+    background: rgba(255,255,255,0.15);
+    margin: 0 20px; border-radius: 16px;
+    overflow: hidden;
+  }
+  .result-val-item {
+    flex: 1; padding: 14px 10px; text-align: center;
+    border-right: 1px solid rgba(255,255,255,0.2);
+  }
+  .result-val-item:last-child { border-right: none; }
+  .result-val-num {
+    font-family: 'Kanit', sans-serif;
+    font-size: 28px; font-weight: 700; color: white;
+  }
+  .result-val-label { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+
+  .result-body {
+    background: white;
+    padding: 20px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .result-message {
+    font-size: 14px; line-height: 1.7;
+    color: #444; margin-bottom: 16px;
+  }
+
+  .result-actions { display: flex; flex-direction: column; gap: 10px; }
+
+  .action-btn {
+    padding: 13px; border: none; border-radius: 14px;
+    font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: transform 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--blue-dark); color: white; }
+  .btn-secondary { background: #f0f4f8; color: var(--blue-dark); }
+  .btn-alert { background: #fff0ee; color: #c0392b; border: 1px solid #f5b8b0; }
+
+  .alert-badge {
+    display: inline-block;
+    background: #e74c3c; color: white;
+    border-radius: 8px; padding: 2px 8px;
+    font-size: 11px; font-weight: 700;
+    margin-left: 6px;
+  }
+
+  /* ===== DASHBOARD ===== */
+  #screen-dashboard {
+    background: var(--gray-light);
+    flex-direction: column;
+  }
+
+  .dash-header {
+    background: linear-gradient(135deg, #1a3a6b, #2d6bb5);
+    padding: 20px 20px 28px;
+  }
+  .dash-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 20px; font-weight: 700; color: white;
+  }
+  .dash-subtitle { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 4px; }
+
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; padding: 16px;
+    margin-top: -16px;
+  }
+
+  .stat-card {
+    background: white; border-radius: 16px;
+    padding: 14px 10px; text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  .stat-num {
+    font-family: 'Kanit', sans-serif;
+    font-size: 24px; font-weight: 700;
+  }
+  .stat-label { font-size: 11px; color: #888; margin-top: 2px; }
+  .stat-green { color: var(--green-bp); }
+  .stat-yellow { color: #c9a200; }
+  .stat-orange { color: var(--orange-bp); }
+  .stat-red { color: var(--red-bp); }
+
+  .chart-card {
+    margin: 0 16px 16px;
+    background: white; border-radius: 20px;
+    padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .chart-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px; font-weight: 600; color: var(--blue-dark);
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chart-filter { display: flex; gap: 6px; }
+  .filter-chip {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; background: #f0f4f8; color: #666; border: none;
+    transition: all 0.2s;
+  }
+  .filter-chip.active { background: var(--blue-mid); color: white; }
+
+  .bp-range-legend {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: #666;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .patient-list {
+    margin: 0 16px 16px;
+    background: white; border-radius: 20px;
+    padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .patient-item {
+    display: flex; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid #f0f4f8;
+    cursor: pointer;
+  }
+  .patient-item:last-child { border-bottom: none; }
+  .patient-avatar {
+    width: 42px; height: 42px; border-radius: 14px;
+    background: linear-gradient(135deg, #4d90d4, #2d6bb5);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-family: 'Kanit', sans-serif; font-weight: 700;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .patient-info { flex: 1; padding: 0 12px; }
+  .patient-name { font-weight: 600; font-size: 14px; color: var(--text-dark); }
+  .patient-detail { font-size: 12px; color: #888; margin-top: 2px; }
+  .bp-badge {
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 13px; font-weight: 700;
+    font-family: 'Kanit', sans-serif;
+  }
+  .badge-green { background: #e8f8ef; color: var(--green-bp); }
+  .badge-yellow { background: #fffae0; color: #b7990a; }
+  .badge-orange { background: #fff3e8; color: var(--orange-bp); }
+  .badge-red { background: #fee8e8; color: var(--red-bp); }
+
+  /* ===== HEALTH ASSESSMENT ===== */
+  .slider-wrap { margin-top: 8px; }
+  .slider-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .slider-row input[type=range] {
+    flex: 1; height: 6px;
+    border: none; background: transparent;
+    accent-color: var(--blue-mid);
+  }
+  .slider-val {
+    min-width: 44px; text-align: center;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 700; font-size: 18px;
+    color: var(--blue-mid);
+  }
+
+  .bmi-display {
+    background: linear-gradient(135deg, #1a3a6b, #2d6bb5);
+    border-radius: 16px; padding: 16px;
+    text-align: center; margin-top: 12px;
+  }
+  .bmi-val {
+    font-family: 'Kanit', sans-serif;
+    font-size: 36px; font-weight: 700; color: white;
+  }
+  .bmi-label { font-size: 13px; color: rgba(255,255,255,0.75); }
+
+  /* ===== SUCCESS TOAST ===== */
+  .toast {
+    position: fixed; top: 20px; left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: #27ae60; color: white;
+    padding: 12px 24px; border-radius: 20px;
+    font-weight: 600; font-size: 14px;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== LOADING ===== */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,22,40,0.85);
+    display: none; align-items: center; justify-content: center;
+    z-index: 999;
+    flex-direction: column; gap: 16px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 4px solid rgba(255,255,255,0.2);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: white; font-size: 14px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
+
+  .screen-scroll { overflow-y: auto; flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">กำลังวิเคราะห์ข้อมูล...</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ========== SCREEN: HOME (RICH MENU) ========== -->
+<div class="screen active" id="screen-home">
+  <div class="home-header">
+    <div class="app-logo">❤️</div>
+    <div class="app-title">ระบบติดตามความดันโลหิต</div>
+    <div class="app-subtitle">โรงพยาบาลส่งเสริมสุขภาพตำบล</div>
+    <div class="chat-hint">
+      💬 พิมพ์ค่าความดัน เช่น <strong>120/80</strong> หรือส่งรูปภาพได้เลย
+    </div>
+  </div>
+
+  <div class="rich-menu">
+    <!-- Row 1: Register (big) + Hospital -->
+    <div class="menu-card card-register" onclick="showScreen('screen-register')">
+      <div class="icon-wrap">📋</div>
+      <button class="menu-btn">ลงทะเบียน / แก้ไขข้อมูล</button>
+    </div>
+    <div class="menu-card card-hospital" style="align-items:center;justify-content:flex-end;" onclick="showScreen('screen-contact')">
+      <div class="icon-wrap">🏥</div>
+      <button class="menu-btn" style="background:#1a3a6b;">รพ.สต.</button>
+    </div>
+
+    <!-- Row 2: 3 cards -->
+    <div class="bottom-grid" style="grid-column:1/-1;">
+      <div class="menu-card-sm card-sm-assess" onclick="showScreen('screen-assess')">
+        <div class="icon-wrap">📝</div>
+        <button class="menu-btn">ประเมินสุขภาพ</button>
+      </div>
+      <div class="menu-card-sm card-sm-dash" onclick="showScreen('screen-dashboard')">
+        <div class="icon-wrap">📊</div>
+        <button class="menu-btn">Dashboard</button>
+      </div>
+      <div class="menu-card-sm card-sm-contact" onclick="showScreen('screen-contact')">
+        <div class="icon-wrap">💬</div>
+        <button class="menu-btn">ติดต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick BP Input -->
+  <div style="padding:14px 16px 24px;width:100%;background:rgba(0,0,0,0.2);">
+    <div style="color:rgba(255,255,255,0.8);font-size:13px;margin-bottom:8px;text-align:center;">
+      📲 บันทึกค่าความดันตอนนี้
+    </div>
+    <button onclick="showScreen('screen-bp')" style="width:100%;padding:14px;background:linear-gradient(135deg,#27ae60,#2ecc71);color:white;border:none;border-radius:16px;font-family:'Kanit',sans-serif;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(39,174,96,0.4);">
+      🩺 วัดความดัน / บันทึกผล
+    </button>
+  </div>
+</div>
+
+<!-- ========== SCREEN: REGISTER ========== -->
+<div class="screen" id="screen-register">
+  <div style="background:linear-gradient(135deg,#1a3a6b,#2d6bb5);">
+    <div class="topbar">
+      <button class="back-btn" onclick="showScreen('screen-home')">←</button>
+      <div class="topbar-title">📋 ลงทะเบียน / แก้ไขข้อมูล</div>
+    </div>
+  </div>
+  <div class="screen-scroll">
+    <div class="form-section">
+      <div class="section-title">👤 ข้อมูลส่วนตัว</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ชื่อ</label>
+          <input type="text" placeholder="ชื่อจริง">
+        </div>
+        <div class="form-group">
+          <label>นามสกุล</label>
+          <input type="text" placeholder="นามสกุล">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>เพศ</label>
+          <select>
+            <option>ชาย</option>
+            <option>หญิง</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>อายุ (ปี)</label>
+          <input type="number" placeholder="อายุ">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>หมายเลขบัตรประชาชน</label>
+        <input type="text" placeholder="เลข 13 หลัก" maxlength="13">
+      </div>
+      <div class="form-group">
+        <label>เบอร์โทรศัพท์</label>
+        <input type="tel" placeholder="0XX-XXX-XXXX">
+      </div>
+      <div class="form-group">
+        <label>ที่อยู่</label>
+        <input type="text" placeholder="บ้านเลขที่ ซอย ถนน">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>หมู่บ้าน/ชุมชน</label>
+          <input type="text" placeholder="หมู่ที่">
+        </div>
+        <div class="form-group">
+          <label>ตำบล</label>
+          <input type="text" placeholder="ตำบล">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">🏷️ กลุ่มเป้าหมาย</div>
+      <div class="form-group">
+        <label>ประเภทกลุ่ม</label>
+        <div class="radio-group" id="group-type">
+          <div class="radio-chip selected" onclick="selectChip(this,'group-type')">🟡 กลุ่มเสี่ยง</div>
+          <div class="radio-chip" onclick="selectChip(this,'group-type')">🔴 กลุ่มป่วย</div>
+          <div class="radio-chip" onclick="selectChip(this,'group-type')">✅ กลุ่มปกติ</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>โรคประจำตัว</label>
+        <div class="radio-group" id="disease-type">
+          <div class="radio-chip" onclick="selectChip(this,'disease-type')">ความดันสูง</div>
+          <div class="radio-chip" onclick="selectChip(this,'disease-type')">เบาหวาน</div>
+          <div class="radio-chip" onclick="selectChip(this,'disease-type')">ไขมันสูง</div>
+          <div class="radio-chip" onclick="selectChip(this,'disease-type')">ไม่มี</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">👩‍⚕️ อาสาสมัครสาธารณสุข (อสม.)</div>
+      <div class="form-group">
+        <label>ชื่อ อสม. ที่รับผิดชอบ</label>
+        <input type="text" placeholder="ชื่อ-สกุล อสม.">
+      </div>
+      <div class="form-group">
+        <label>เบอร์ติดต่อ อสม.</label>
+        <input type="tel" placeholder="0XX-XXX-XXXX">
+      </div>
+      <div class="form-group">
+        <label>หมู่บ้านที่รับผิดชอบ</label>
+        <input type="text" placeholder="ระบุหมู่บ้าน">
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitRegister()">✅ บันทึกข้อมูลการลงทะเบียน</button>
+  </div>
+</div>
+
+<!-- ========== SCREEN: HEALTH ASSESSMENT ========== -->
+<div class="screen" id="screen-assess">
+  <div style="background:linear-gradient(135deg,#7d5a2e,#c48a3f);">
+    <div class="topbar" style="background:transparent;">
+      <button class="back-btn" onclick="showScreen('screen-home')">←</button>
+      <div class="topbar-title">📝 แบบประเมินสุขภาพ</div>
+    </div>
+  </div>
+  <div class="screen-scroll">
+    <div class="form-section">
+      <div class="section-title">⚖️ ข้อมูลร่างกาย</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>น้ำหนัก (กก.)</label>
+          <div class="slider-wrap">
+            <div class="slider-row">
+              <input type="range" min="30" max="150" value="65" id="weight-slider" oninput="updateBMI()">
+              <div class="slider-val" id="weight-val">65</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>ส่วนสูง (ซม.)</label>
+          <div class="slider-wrap">
+            <div class="slider-row">
+              <input type="range" min="100" max="220" value="165" id="height-slider" oninput="updateBMI()">
+              <div class="slider-val" id="height-val">165</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bmi-display">
+        <div class="bmi-val" id="bmi-val">23.9</div>
+        <div class="bmi-label" id="bmi-label">BMI - น้ำหนักปกติ ✅</div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">🍽️ พฤติกรรมการบริโภค</div>
+      <div class="form-group">
+        <label>ความถี่การกินอาหารรสเค็ม</label>
+        <div class="radio-group" id="salty">
+          <div class="radio-chip" onclick="selectChip(this,'salty')">แทบไม่กิน</div>
+          <div class="radio-chip selected" onclick="selectChip(this,'salty')">บางครั้ง</div>
+          <div class="radio-chip" onclick="selectChip(this,'salty')">บ่อยครั้ง</div>
+          <div class="radio-chip" onclick="selectChip(this,'salty')">ทุกวัน</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>การกินผัก-ผลไม้</label>
+        <div class="radio-group" id="veggie">
+          <div class="radio-chip" onclick="selectChip(this,'veggie')">น้อยมาก</div>
+          <div class="radio-chip" onclick="selectChip(this,'veggie')">พอสมควร</div>
+          <div class="radio-chip selected" onclick="selectChip(this,'veggie')">สม่ำเสมอ</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ดื่มน้ำต่อวัน (แก้ว)</label>
+        <div class="slider-wrap">
+          <div class="slider-row">
+            <input type="range" min="0" max="15" value="6" id="water-slider" oninput="document.getElementById('water-val').textContent=this.value">
+            <div class="slider-val" id="water-val">6</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">🚬 พฤติกรรมเสี่ยง</div>
+      <div class="form-group">
+        <label>การสูบบุหรี่</label>
+        <div class="radio-group" id="smoke">
+          <div class="radio-chip selected" onclick="selectChip(this,'smoke')">ไม่สูบ</div>
+          <div class="radio-chip" onclick="selectChip(this,'smoke')">เคยสูบ/เลิกแล้ว</div>
+          <div class="radio-chip" onclick="selectChip(this,'smoke')">สูบอยู่</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>การดื่มแอลกอฮอล์</label>
+        <div class="radio-group" id="alcohol">
+          <div class="radio-chip selected" onclick="selectChip(this,'alcohol')">ไม่ดื่ม</div>
+          <div class="radio-chip" onclick="selectChip(this,'alcohol')">นานๆ ครั้ง</div>
+          <div class="radio-chip" onclick="selectChip(this,'alcohol')">สัปดาห์ละครั้ง</div>
+          <div class="radio-chip" onclick="selectChip(this,'alcohol')">ทุกวัน</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>การออกกำลังกาย</label>
+        <div class="radio-group" id="exercise">
+          <div class="radio-chip" onclick="selectChip(this,'exercise')">ไม่ออก</div>
+          <div class="radio-chip selected" onclick="selectChip(this,'exercise')">บางครั้ง</div>
+          <div class="radio-chip" onclick="selectChip(this,'exercise')">สัปดาห์ 3-5 วัน</div>
+          <div class="radio-chip" onclick="selectChip(this,'exercise')">ทุกวัน</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">😴 การนอนหลับ & ความเครียด</div>
+      <div class="form-group">
+        <label>ชั่วโมงนอนเฉลี่ยต่อวัน</label>
+        <div class="slider-wrap">
+          <div class="slider-row">
+            <input type="range" min="3" max="12" value="7" id="sleep-slider" oninput="document.getElementById('sleep-val').textContent=this.value">
+            <div class="slider-val" id="sleep-val">7</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ระดับความเครียด</label>
+        <div class="radio-group" id="stress">
+          <div class="radio-chip selected" onclick="selectChip(this,'stress')">น้อย</div>
+          <div class="radio-chip" onclick="selectChip(this,'stress')">ปานกลาง</div>
+          <div class="radio-chip" onclick="selectChip(this,'stress')">มาก</div>
+          <div class="radio-chip" onclick="selectChip(this,'stress')">มากมาย</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" style="background:linear-gradient(135deg,#7d5a2e,#c48a3f);" onclick="submitAssess()">
+      ✅ บันทึกการประเมินสุขภาพ
+    </button>
+  </div>
+</div>
+
+<!-- ========== SCREEN: BP INPUT ========== -->
+<div class="screen" id="screen-bp">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-home')">←</button>
+    <div class="topbar-title">🩺 บันทึกค่าความดัน</div>
+  </div>
+  <div class="bp-input-area">
+    <div style="text-align:center;">
+      <div style="color:rgba(255,255,255,0.8);font-size:15px;">กรอกค่าความดันโลหิตของคุณ</div>
+      <div style="color:rgba(255,255,255,0.5);font-size:12px;margin-top:4px;">หน่วย: มิลลิเมตรปรอท (mmHg)</div>
+    </div>
+
+    <div class="bp-display">
+      <div class="bp-label">ค่าความดันโลหิต</div>
+      <div class="bp-inputs">
+        <div style="text-align:center;">
+          <input class="bp-num-input" id="bp-sys" type="number" placeholder="120" min="60" max="250">
+          <div style="color:rgba(255,255,255,0.6);font-size:11px;margin-top:4px;">ตัวบน (SYS)</div>
+        </div>
+        <div class="bp-slash">/</div>
+        <div style="text-align:center;">
+          <input class="bp-num-input" id="bp-dia" type="number" placeholder="80" min="40" max="150">
+          <div style="color:rgba(255,255,255,0.6);font-size:11px;margin-top:4px;">ตัวล่าง (DIA)</div>
+        </div>
+      </div>
+      <div class="bp-unit">mmHg</div>
+    </div>
+
+    <div class="bp-pulse-input">
+      <span>❤️ ชีพจร</span>
+      <input type="number" id="bp-pulse" placeholder="72" min="40" max="200">
+      <span style="color:rgba(255,255,255,0.6);font-size:13px;">ครั้ง/นาที</span>
+    </div>
+
+    <div style="width:100%;max-width:320px;">
+      <div style="color:rgba(255,255,255,0.7);font-size:13px;margin-bottom:8px;">📸 หรืออัพโหลดรูปผลวัดความดัน</div>
+      <div style="background:rgba(255,255,255,0.08);border:2px dashed rgba(255,255,255,0.3);border-radius:16px;padding:20px;text-align:center;cursor:pointer;color:rgba(255,255,255,0.6);font-size:13px;" onclick="document.getElementById('bp-img').click()">
+        📷 แตะเพื่อถ่ายรูป / เลือกรูปภาพ
+        <input type="file" id="bp-img" accept="image/*" style="display:none" onchange="previewBPImage(this)">
+      </div>
+      <div id="bp-img-preview" style="margin-top:8px;display:none;">
+        <img id="bp-preview-img" style="width:100%;border-radius:12px;max-height:150px;object-fit:cover;">
+      </div>
+    </div>
+
+    <button class="analyze-btn" onclick="analyzeBP()">
+      🔍 วิเคราะห์และบันทึกผล
+    </button>
+  </div>
+</div>
+
+<!-- ========== SCREEN: RESULT ========== -->
+<div class="screen" id="screen-result">
+  <div class="result-card" id="result-card">
+    <div class="result-header" id="result-header">
+      <span class="result-emoji" id="result-emoji">✅</span>
+      <div class="result-status-th" id="result-status-th">ความดันปกติ</div>
+      <div class="result-status-en" id="result-status-en">Normal Blood Pressure</div>
+      <div class="result-values" style="margin-top:16px;">
+        <div class="result-val-item">
+          <div class="result-val-num" id="res-sys">120</div>
+          <div class="result-val-label">ตัวบน (SYS)</div>
+        </div>
+        <div class="result-val-item">
+          <div class="result-val-num" id="res-dia">80</div>
+          <div class="result-val-label">ตัวล่าง (DIA)</div>
+        </div>
+        <div class="result-val-item">
+          <div class="result-val-num" id="res-pulse">72</div>
+          <div class="result-val-label">ชีพจร</div>
+        </div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="result-message" id="result-message"></div>
+      <div class="result-actions" id="result-actions"></div>
+    </div>
+  </div>
+  <div style="margin-top:16px;">
+    <button onclick="showScreen('screen-home')" style="background:rgba(255,255,255,0.15);color:white;border:none;border-radius:14px;padding:12px 28px;font-family:'Sarabun',sans-serif;font-size:14px;cursor:pointer;">
+      ← กลับหน้าหลัก
+    </button>
+  </div>
+</div>
+
+<!-- ========== SCREEN: DASHBOARD ========== -->
+<div class="screen" id="screen-dashboard">
+  <div class="dash-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button onclick="showScreen('screen-home')" style="background:rgba(255,255,255,0.2);border:none;border-radius:12px;padding:8px 12px;color:white;font-size:18px;cursor:pointer;">←</button>
+      <div>
+        <div class="dash-title">📊 Dashboard ความดันโลหิต</div>
+        <div class="dash-subtitle">อัพเดทล่าสุด: วันนี้ 09:30 น.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-scroll">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" style="color:#2d6bb5;">48</div>
+        <div class="stat-label">ผู้ลงทะเบียน</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num stat-green">31</div>
+        <div class="stat-label">ปกติ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num stat-yellow">9</div>
+        <div class="stat-label">เสี่ยง</div>
+      </div>
+    </div>
+    <div class="stats-row" style="margin-top:-10px;">
+      <div class="stat-card" style="grid-column:1/2;">
+        <div class="stat-num stat-orange">5</div>
+        <div class="stat-label">สงสัยป่วย</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num stat-red">3</div>
+        <div class="stat-label">วิกฤต</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#888;">12</div>
+        <div class="stat-label">ยังไม่วัด</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span>📈 ค่าความดันย้อนหลัง</span>
+        <div class="chart-filter">
+          <button class="filter-chip active" onclick="setFilter(this,'7d')">7 วัน</button>
+          <button class="filter-chip" onclick="setFilter(this,'30d')">30 วัน</button>
+        </div>
+      </div>
+      <canvas id="bpChart" height="180"></canvas>
+      <div class="bp-range-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#27ae60;"></div>ปกติ (&lt;120/80)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f1c40f;"></div>เสี่ยง (120-139/80-89)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e67e22;"></div>สงสัยป่วย (≥140/90)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e74c3c;"></div>วิกฤต (≥180/110)</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">📊 สัดส่วนกลุ่มผู้ป่วย</div>
+      <canvas id="pieChart" height="160"></canvas>
+    </div>
+
+    <div class="patient-list">
+      <div class="chart-title" style="margin-bottom:12px;">
+        👥 รายชื่อล่าสุด
+        <span style="font-size:12px;color:#888;font-weight:400;">ต้องติดตาม</span>
+      </div>
+      <div class="patient-item">
+        <div class="patient-avatar">ส</div>
+        <div class="patient-info">
+          <div class="patient-name">สมศรี ใจดี</div>
+          <div class="patient-detail">อสม. นงลักษณ์ • บ้านโนนสวรรค์</div>
+        </div>
+        <div class="bp-badge badge-red">185/112</div>
+      </div>
+      <div class="patient-item">
+        <div class="patient-avatar">ว</div>
+        <div class="patient-info">
+          <div class="patient-name">วิชัย มั่นคง</div>
+          <div class="patient-detail">อสม. สมชาย • บ้านหนองแวง</div>
+        </div>
+        <div class="bp-badge badge-orange">148/95</div>
+      </div>
+      <div class="patient-item">
+        <div class="patient-avatar">ป</div>
+        <div class="patient-info">
+          <div class="patient-name">ประภา สุขใจ</div>
+          <div class="patient-detail">อสม. มาลัย • บ้านท่าโพธิ์</div>
+        </div>
+        <div class="bp-badge badge-yellow">132/86</div>
+      </div>
+      <div class="patient-item">
+        <div class="patient-avatar">น</div>
+        <div class="patient-info">
+          <div class="patient-name">นิรัน ทองดี</div>
+          <div class="patient-detail">อสม. สุดา • บ้านกลาง</div>
+        </div>
+        <div class="bp-badge badge-green">118/76</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SCREEN: CONTACT ========== -->
+<div class="screen" id="screen-contact">
+  <div style="background:linear-gradient(135deg,#1a3a6b,#2d6bb5);">
+    <div class="topbar">
+      <button class="back-btn" onclick="showScreen('screen-home')">←</button>
+      <div class="topbar-title">💬 ติดต่อเจ้าหน้าที่</div>
+    </div>
+  </div>
+  <div class="screen-scroll" style="padding:16px;background:#f0f4f8;flex:1;">
+    <!-- Hospital Info -->
+    <div style="background:white;border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:48px;">🏥</div>
+        <div>
+          <div style="font-family:'Kanit',sans-serif;font-size:16px;font-weight:700;color:#1a2340;">โรงพยาบาลส่งเสริมสุขภาพตำบล</div>
+          <div style="font-size:13px;color:#666;margin-top:4px;">เปิดทำการ จันทร์-ศุกร์ 08:30-16:30 น.</div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <a href="tel:043000000" style="display:inline-flex;align-items:center;gap:6px;background:#1a3a6b;color:white;padding:8px 16px;border-radius:20px;text-decoration:none;font-size:13px;font-weight:600;">
+              📞 โทร 043-XXX-XXX
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emergency -->
+    <div style="background:linear-gradient(135deg,#c0392b,#e74c3c);border-radius:20px;padding:20px;margin-bottom:14px;color:white;">
+      <div style="font-family:'Kanit',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;">🚨 ฉุกเฉิน / วิกฤต</div>
+      <div style="font-size:13px;opacity:0.9;margin-bottom:14px;">หากความดันสูงมาก (≥180/110) หรือมีอาการผิดปกติ โทรทันที</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="tel:1669" style="background:white;color:#c0392b;padding:10px 20px;border-radius:20px;text-decoration:none;font-weight:700;font-size:14px;">
+          🚑 1669 - EMS
+        </a>
+        <a href="tel:1554" style="background:rgba(255,255,255,0.2);color:white;padding:10px 20px;border-radius:20px;text-decoration:none;font-weight:600;font-size:14px;">
+          📞 สายด่วนสธ. 1422
+        </a>
+      </div>
+    </div>
+
+    <!-- PHC Staff -->
+    <div style="background:white;border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
+      <div style="font-family:'Kanit',sans-serif;font-size:15px;font-weight:700;color:#1a3a6b;margin-bottom:14px;">👩‍⚕️ เจ้าหน้าที่สาธารณสุข</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;background:#f8fafc;border-radius:14px;">
+          <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#4d90d4,#1a3a6b);display:flex;align-items:center;justify-content:center;color:white;font-size:20px;">👩</div>
+          <div style="flex:1;">
+            <div style="font-weight:600;font-size:14px;">นางสาว พยาบาล นิรันดร์</div>
+            <div style="font-size:12px;color:#888;">พยาบาลวิชาชีพ ผู้รับผิดชอบงาน NCD</div>
+          </div>
+          <a href="tel:0812345678" style="background:#1a3a6b;color:white;border-radius:12px;padding:8px 12px;text-decoration:none;font-size:13px;">📞</a>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;background:#f8fafc;border-radius:14px;">
+          <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#2d8a78,#1e7f6e);display:flex;align-items:center;justify-content:center;color:white;font-size:20px;">👨</div>
+          <div style="flex:1;">
+            <div style="font-weight:600;font-size:14px;">นาย นักวิชาการ สาธารณสุข</div>
+            <div style="font-size:12px;color:#888;">นักวิชาการสาธารณสุข</div>
+          </div>
+          <a href="tel:0823456789" style="background:#2d8a78;color:white;border-radius:12px;padding:8px 12px;text-decoration:none;font-size:13px;">📞</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line Group -->
+    <div style="background:linear-gradient(135deg,#06C755,#00a846);border-radius:20px;padding:20px;margin-bottom:14px;color:white;text-align:center;">
+      <div style="font-size:36px;margin-bottom:8px;">💚</div>
+      <div style="font-family:'Kanit',sans-serif;font-size:16px;font-weight:700;">กลุ่ม LINE ชุมชน</div>
+      <div style="font-size:13px;opacity:0.9;margin:8px 0 14px;">เข้าร่วมกลุ่มเพื่อรับข่าวสารสุขภาพ</div>
+      <button style="background:white;color:#06C755;border:none;border-radius:20px;padding:10px 24px;font-family:'Kanit',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">
+        เข้าร่วมกลุ่ม LINE
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const state = {
+  currentScreen: 'screen-home',
+  bpHistory: [
+    { date: '28 มี.ค.', sys: 125, dia: 82, pulse: 74 },
+    { date: '29 มี.ค.', sys: 138, dia: 88, pulse: 78 },
+    { date: '30 มี.ค.', sys: 142, dia: 91, pulse: 80 },
+    { date: '31 มี.ค.', sys: 135, dia: 85, pulse: 76 },
+    { date: '1 เม.ย.', sys: 128, dia: 83, pulse: 72 },
+    { date: '2 เม.ย.', sys: 122, dia: 79, pulse: 70 },
+    { date: '3 เม.ย.', sys: 118, dia: 76, pulse: 68 },
+  ]
+};
+
+// ===== NAVIGATION =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  state.currentScreen = id;
+  if (id === 'screen-dashboard') initCharts();
+  window.scrollTo(0,0);
+}
+
+// ===== FORM HELPERS =====
+function selectChip(el, groupId) {
+  document.querySelectorAll(`#${groupId} .radio-chip`).forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ===== BMI =====
+function updateBMI() {
+  const w = +document.getElementById('weight-slider').value;
+  const h = +document.getElementById('height-slider').value;
+  document.getElementById('weight-val').textContent = w;
+  document.getElementById('height-val').textContent = h;
+  const bmi = (w / ((h/100) ** 2)).toFixed(1);
+  document.getElementById('bmi-val').textContent = bmi;
+  let label = '';
+  if (bmi < 18.5) label = 'น้ำหนักน้อย ⚠️';
+  else if (bmi < 23) label = 'น้ำหนักปกติ ✅';
+  else if (bmi < 27.5) label = 'น้ำหนักเกิน ⚠️';
+  else label = 'อ้วน 🚨';
+  document.getElementById('bmi-label').textContent = `BMI - ${label}`;
+}
+
+// ===== BP ANALYSIS =====
+function getBPLevel(sys, dia) {
+  if (sys >= 180 || dia >= 110) return 'crisis';
+  if (sys >= 140 || dia >= 90) return 'stage2';
+  if (sys >= 130 || dia >= 80) return 'stage1';
+  if (sys >= 120 && dia < 80) return 'elevated';
+  return 'normal';
+}
+
+const BP_DATA = {
+  normal: {
+    color: '#27ae60', bg: 'linear-gradient(135deg,#1e7f55,#27ae60)',
+    emoji: '✅', th: 'ความดันปกติ', en: 'Normal Blood Pressure',
+    message: '🎉 ยอดเยี่ยมมาก! ค่าความดันของคุณอยู่ในเกณฑ์ปกติ\n\nรักษาสุขภาพให้ดีต่อไปด้วยการ:\n• ออกกำลังกายสม่ำเสมอ\n• ทานอาหารที่มีประโยชน์\n• ลดการบริโภคเกลือและไขมัน',
+    actions: [
+      { label: '📊 ดูกราฟย้อนหลัง', cls: 'btn-primary', fn: "showScreen('screen-dashboard')" },
+      { label: '🏠 กลับหน้าหลัก', cls: 'btn-secondary', fn: "showScreen('screen-home')" },
+    ]
+  },
+  elevated: {
+    color: '#f1c40f', bg: 'linear-gradient(135deg,#b8860b,#f1c40f)',
+    emoji: '⚠️', th: 'ความดันสูงกว่าปกติ', en: 'Elevated Blood Pressure',
+    message: '⚠️ ค่าความดันของคุณสูงกว่าปกติเล็กน้อย\n\nแนะนำให้:\n• วัดซ้ำอีก 2-3 ครั้ง หลังพัก 5 นาที\n• ลดอาหารเค็มและไขมัน\n• เพิ่มการออกกำลังกาย\n• ลดความเครียด',
+    actions: [
+      { label: '🔄 วัดซ้ำอีกครั้ง', cls: 'btn-primary', fn: "showScreen('screen-bp')" },
+      { label: '📊 ดูกราฟย้อนหลัง', cls: 'btn-secondary', fn: "showScreen('screen-dashboard')" },
+    ]
+  },
+  stage1: {
+    color: '#e67e22', bg: 'linear-gradient(135deg,#c0602b,#e67e22)',
+    emoji: '🚨', th: 'กลุ่มเสี่ยง / สงสัยป่วย', en: 'High Blood Pressure Stage 1',
+    message: '🚨 ค่าความดันของคุณอยู่ในระดับเสี่ยง\n\n⚕️ ควรพบแพทย์หรือเจ้าหน้าที่สาธารณสุขภายใน 1 สัปดาห์\n\n• วัดซ้ำหลังพัก 15 นาที\n• หลีกเลี่ยงชา กาแฟ บุหรี่ ก่อนวัด\n• ติดต่อ อสม. ในพื้นที่',
+    actions: [
+      { label: '📞 แจ้ง อสม. รับผิดชอบ', cls: 'btn-alert', fn: "alertVHW()" },
+      { label: '💊 นัดพบแพทย์', cls: 'btn-primary', fn: "showScreen('screen-contact')" },
+      { label: '🔄 วัดซ้ำ', cls: 'btn-secondary', fn: "showScreen('screen-bp')" },
+    ]
+  },
+  stage2: {
+    color: '#e74c3c', bg: 'linear-gradient(135deg,#922b21,#e74c3c)',
+    emoji: '🆘', th: 'ความดันสูงมาก', en: 'High Blood Pressure Stage 2',
+    message: '🔴 ค่าความดันสูงมาก ต้องพบแพทย์โดยเร็ว!\n\n⚠️ ห้ามวัดซ้ำแล้วรอ — ต้องพบแพทย์ภายใน 24 ชั่วโมง\n\n❌ หากมีอาการ: ปวดหัวรุนแรง, เจ็บอก, ตาพร่า, แขน-ขาอ่อนแรง → โทร 1669 ทันที',
+    actions: [
+      { label: '📞 แจ้ง อสม. และ รพ.สต.', cls: 'btn-alert', fn: "alertAll()" },
+      { label: '🚑 โทร 1669 ฉุกเฉิน', cls: 'btn-alert', fn: "window.location='tel:1669'" },
+      { label: '📍 ดูข้อมูลติดต่อ', cls: 'btn-secondary', fn: "showScreen('screen-contact')" },
+    ]
+  },
+  crisis: {
+    color: '#c0392b', bg: 'linear-gradient(135deg,#6e0f0f,#c0392b)',
+    emoji: '💀', th: 'วิกฤต! ต้องการความช่วยเหลือด่วน', en: 'Hypertensive Crisis',
+    message: '🆘 ค่าความดันวิกฤต! ต้องรับการรักษาทันที!\n\n🚨 โทรหาบริการฉุกเฉิน 1669 ทันที!\n\n⚠️ อาการที่ต้องระวัง:\n• ปวดหัวรุนแรงมาก\n• เจ็บแน่นหน้าอก\n• หายใจไม่ออก\n• ตาพร่า/มองไม่ชัด\n• แขน-ขาอ่อนแรง/ชา\n• พูดไม่ชัด',
+    actions: [
+      { label: '🚑 โทร 1669 ฉุกเฉิน — ด่วน!', cls: 'btn-alert', fn: "window.location='tel:1669'" },
+      { label: '📞 แจ้ง อสม. + เจ้าหน้าที่ รพ.สต.', cls: 'btn-alert', fn: "alertAll()" },
+    ]
+  }
+};
+
+function analyzeBP() {
+  const sys = +document.getElementById('bp-sys').value;
+  const dia = +document.getElementById('bp-dia').value;
+  const pulse = +document.getElementById('bp-pulse').value || 72;
+
+  if (!sys || !dia || sys < 60 || dia < 40) {
+    showToast('❌ กรุณากรอกค่าความดันให้ถูกต้อง');
+    return;
+  }
+
+  showLoading();
+  setTimeout(() => {
+    hideLoading();
+    const level = getBPLevel(sys, dia);
+    showResult(sys, dia, pulse, level);
+  }, 1200);
+}
+
+function showResult(sys, dia, pulse, level) {
+  const d = BP_DATA[level];
+  document.getElementById('result-header').style.background = d.bg;
+  document.getElementById('result-emoji').textContent = d.emoji;
+  document.getElementById('result-status-th').textContent = d.th;
+  document.getElementById('result-status-en').textContent = d.en;
+  document.getElementById('res-sys').textContent = sys;
+  document.getElementById('res-dia').textContent = dia;
+  document.getElementById('res-pulse').textContent = pulse;
+  document.getElementById('result-message').innerHTML = d.message.replace(/\n/g,'<br>');
+
+  const actEl = document.getElementById('result-actions');
+  actEl.innerHTML = d.actions.map(a =>
+    `<button class="action-btn ${a.cls}" onclick="${a.fn}">${a.label}</button>`
+  ).join('');
+
+  showScreen('screen-result');
+
+  // Save to history
+  state.bpHistory.push({
+    date: 'วันนี้', sys, dia, pulse
+  });
+}
+
+// ===== ALERTS =====
+function alertVHW() {
+  showToast('📱 ส่งแจ้งเตือนไปยัง อสม. แล้ว!');
+}
+function alertAll() {
+  showToast('🚨 แจ้งเตือน อสม. และ รพ.สต. แล้ว!');
+}
+
+// ===== IMAGE PREVIEW =====
+function previewBPImage(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('bp-preview-img').src = e.target.result;
+      document.getElementById('bp-img-preview').style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+// ===== SUBMIT HANDLERS =====
+function submitRegister() {
+  showLoading();
+  setTimeout(() => {
+    hideLoading();
+    showToast('✅ บันทึกข้อมูลการลงทะเบียนเรียบร้อย!');
+    setTimeout(() => showScreen('screen-home'), 1000);
+  }, 800);
+}
+
+function submitAssess() {
+  showLoading();
+  setTimeout(() => {
+    hideLoading();
+    showToast('✅ บันทึกการประเมินสุขภาพเรียบร้อย!');
+    setTimeout(() => showScreen('screen-home'), 1000);
+  }, 800);
+}
+
+// ===== CHARTS =====
+let bpChart, pieChart;
+
+function initCharts() {
+  // BP Line Chart
+  const bpCtx = document.getElementById('bpChart').getContext('2d');
+  if (bpChart) bpChart.destroy();
+
+  const labels = state.bpHistory.map(d => d.date);
+  const sysData = state.bpHistory.map(d => d.sys);
+  const diaData = state.bpHistory.map(d => d.dia);
+
+  bpChart = new Chart(bpCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'SYS (ตัวบน)',
+          data: sysData,
+          borderColor: '#e74c3c',
+          backgroundColor: 'rgba(231,76,60,0.1)',
+          tension: 0.4, fill: true,
+          pointBackgroundColor: sysData.map(v =>
+            v >= 180 ? '#c0392b' : v >= 140 ? '#e67e22' : v >= 130 ? '#f1c40f' : '#27ae60'
+          ),
+          pointRadius: 5, borderWidth: 2,
+        },
+        {
+          label: 'DIA (ตัวล่าง)',
+          data: diaData,
+          borderColor: '#3498db',
+          backgroundColor: 'rgba(52,152,219,0.08)',
+          tension: 0.4, fill: true,
+          pointBackgroundColor: '#3498db',
+          pointRadius: 4, borderWidth: 2,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Sarabun', size: 12 }, padding: 12 } },
+      },
+      scales: {
+        y: {
+          min: 60, max: 200,
+          grid: { color: 'rgba(0,0,0,0.06)' },
+          ticks: { font: { family: 'Sarabun' } }
+        },
+        x: { grid: { display: false }, ticks: { font: { family: 'Sarabun', size: 11 } } }
+      }
+    }
+  });
+
+  // Pie Chart
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['ปกติ', 'เสี่ยง', 'สงสัยป่วย', 'วิกฤต'],
+      datasets: [{
+        data: [31, 9, 5, 3],
+        backgroundColor: ['#27ae60','#f1c40f','#e67e22','#e74c3c'],
+        borderWidth: 0, spacing: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'right', labels: { font: { family: 'Sarabun', size: 12 }, padding: 10 } }
+      }
+    }
+  });
+}
+
+function setFilter(el, period) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===== UTILS =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function showLoading() { document.getElementById('loading').classList.add('show'); }
+function hideLoading() { document.getElementById('loading').classList.remove('show'); }
+</script>
+</body>
+</html>
